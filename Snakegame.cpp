@@ -14,9 +14,10 @@ int bodylength = 4, dir;
 bool isDead = false, eaten = false;
 float gametime = 0.1f;
 
+const int MAX_LENGTH = 30 * 20 + 1;   // whole field + 1 spare slot used by Move()
 struct Snake {
 	int x, y;
-} s[100];
+} s[MAX_LENGTH];
 
 void setfoodpos() {
 	srand((unsigned)time(NULL));
@@ -38,9 +39,9 @@ void Move() {
 	for (int i = 0; i < 3; i++) {
 		if (s[0].x == S.food[i].x && s[0].y == S.food[i].y) {
 			eaten = true;
-			S.dieSound.setVolume(20);
+			S.eatSound.setVolume(20);
 			S.eatSound.play();
-			bodylength++;
+			if (bodylength < MAX_LENGTH - 1) bodylength++;
 			foodnum++;
 			if (foodnum % 5 == 0) {
 				level++;
@@ -91,14 +92,15 @@ void Move() {
 }
 
 int Snake() {
+	S = Snakegame();
+	S.IsPaused = false;
+	bodylength = 4;
+	dir = 0;
 	memset(s, 0, sizeof(s));
 	for (int i = 0; i < bodylength; i++) {
 		s[i].x = 2;
 		s[i].y = 5 - i;
 	}
-	S.IsPaused = false;
-	S = Snakegame();
-	bodylength = 4;
 	foodnum = 0;
 	level = 1;
 	gametime = 0.1f;
@@ -107,6 +109,7 @@ int Snake() {
 	S.setenv();
 	S.setSFX();
 	sf::RenderWindow Swindow(sf::VideoMode((unsigned int)WindowSize.x, (unsigned int)WindowSize.y),"Snake Game");
+	Swindow.setFramerateLimit(60);
 	const int MAX_Text_Index = 3;
 	setfoodpos();
 	S.setGamefont(S.Sfont);
@@ -193,4 +196,5 @@ int Snake() {
 
 		Swindow.display();
 	}
+	return EXIT_SUCCESS;
 }

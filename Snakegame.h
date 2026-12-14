@@ -20,7 +20,7 @@ class Snakegame :public Gamedata {
 		sf::Sound eatSound, dieSound;
 		sf::Font Sfont;
 		int foodnum = 0, dir = 0;
-		int hscore;
+		int hscore = 0;
 		int Size;
 		sf::Texture foodTexture, blockTexture, bodyTexture;
 		sf::Sprite foodSprite, blockSprite, bodySprite;

@@ -17,11 +17,25 @@ int main() {
 	sf::RenderWindow window(sf::VideoMode(WindowSize.x, WindowSize.y), "Gamemenu");
 	Menu menu((float)window.getSize().x, (float)window.getSize().y);
 	menu.setbackground((float)WindowSize.x, (float)WindowSize.y);
+	window.setFramerateLimit(60);
 	bool selected = false;
 	while (window.isOpen()) {
 		sf::Event evt;
-		if (window.pollEvent(evt)) {
+		while (window.pollEvent(evt)) {
 			switch (evt.type) {
+			// Esc on key *press*: the release of the Esc that quit a game
+			// arrives here after the game window closes and must not exit too.
+			case sf::Event::KeyPressed:
+				if (evt.key.code == sf::Keyboard::Escape) {
+					if (menu.menunumbers == 1) {
+						menu.menunumbers = 0;   // back to the main menu
+					}
+					else {
+						window.close();
+						return EXIT_SUCCESS;
+					}
+				}
+				break;
 			case sf::Event::KeyReleased:
 				switch (evt.key.code) {
 				case sf::Keyboard::Up:
@@ -76,10 +90,6 @@ int main() {
 				}
 				break;
 			case sf::Event::Closed:
-				window.close();
-				return EXIT_SUCCESS;
-				break;
-			case sf::Keyboard::Escape:
 				window.close();
 				return EXIT_SUCCESS;
 				break;

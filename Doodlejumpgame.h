@@ -11,7 +11,7 @@ class Doodlejumpgame : public Gamedata {
 		sf::Font font;
 		sf::SoundBuffer jumpBuffer, fallBuffer;
 		sf::Sound jumpSound, fallSound;
-		int hscore;
+		int hscore = 0;
 		int Windowwidth = 400;
 		int Windowheight = 533;
 

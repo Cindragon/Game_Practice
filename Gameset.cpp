@@ -1,7 +1,7 @@
 #include "Gameset.h"
 using namespace std;
 
-Gamedata::Gamedata() : score(0) {
+Gamedata::Gamedata() : score(0), IsPaused(false), isDead(false) {
 
 }
 

@@ -103,4 +103,5 @@ int DoodleJump() {
 
 		Dwindow.display();
 	}
+	return EXIT_SUCCESS;
 }

@@ -48,6 +48,7 @@ int Tetris3() {
 	T3.setsoundandbuffer();
 
 	sf::RenderWindow Twindow(sf::VideoMode(WindowSize.x, WindowSize.y), "Tetrisgame");
+	Twindow.setFramerateLimit(60);
 	float delay = 0.3f;
 
 	while (Twindow.isOpen()) {
@@ -95,8 +96,12 @@ int Tetris3() {
 				}
 			}
 		}
-		if (isDead)
+		if (T3.IsPaused)
+			action = Action::Hold;   // no moving or rotating while paused
+		if (isDead) {
+			sf::sleep(sf::milliseconds(16));   // game over: wait for Esc without spinning the CPU
 			continue;
+		}
 		if (T3.clock.getElapsedTime().asSeconds() >= delay&&!T3.IsPaused&&!isDead) {
 			action = Action::MoveDown;
 			T3.clock.restart();
@@ -113,7 +118,6 @@ int Tetris3() {
 		case Action::Hold:
 			break;
 		case Action::MoveDown:
-			delay = 0.05f;
 			nextPos.y++;
 			break;
 		case Action::MoveLeft:
@@ -128,7 +132,6 @@ int Tetris3() {
 		//	isChange = true;
 		}
 
-		delay = 0.3f;
 		int countEmpty = 0;
 
 		Twindow.clear();
@@ -205,7 +208,6 @@ int Tetris3() {
 				}
 				pos = origin;
 				T3.currentType = T3.savedType;  //
-				srand((unsigned)time(NULL));
 				T3.savedType = Type(rand() % 7 + 1);  //
 				currentIndex = 0;
 			}
@@ -266,6 +268,7 @@ int Tetris3() {
 
 		Twindow.display();
 	}
+	return EXIT_SUCCESS;
 }
 
 /*Photo by <a href="https://unsplash.com/@zane404?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Zane Lee</a> 

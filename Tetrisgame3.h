@@ -27,7 +27,6 @@ class TetrisGame3 : public Gamedata {
 		TetrisGame3() {
 			srand((unsigned)time(NULL));
 			currentType = Type(rand()%7+1);
-			srand((unsigned)time(NULL));
 			savedType = Type(rand() % 7 + 1);
 			ifstream inputFile("Tetrishscore.txt");
 			if (inputFile.is_open()) {
@@ -37,7 +36,7 @@ class TetrisGame3 : public Gamedata {
 			}
 		};
 		~TetrisGame3();
-		int score = 0, hscore, line=0;
+		int score = 0, hscore = 0, line=0;
 		sf::Font font;
 		sf::SoundBuffer lined;
 		sf::Sound linedmusic;
