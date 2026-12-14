@@ -49,3 +49,6 @@ Release/
 *.exe
 *.out
 *.app
+
+# CMake build output
+build/
