@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Mini-Game-Compilation
 This project is a collection of three mini-games(Snake, Doodle Jump, and Tetris) built using the SFML library in C++. Users can select a game to play from the main menu, and their scores will be recorded accordingly.
 
@@ -22,3 +23,7 @@ Tertris gameplay
 Note: This project is for educational and non-commercial use only.
 
 
+=======
+# Game_Practice
+A project for me to practice C/C++ and SFML Library
+>>>>>>> bb6fe9266b2640983e12686f7f6bd753b77be9b6
