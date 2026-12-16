@@ -1,5 +1,7 @@
 # Mini-Game Compilation
 
+**▶ [Play in the browser](https://cindragon.github.io/Game_Practice/)** &nbsp;·&nbsp; [Author's website](https://cindragon.github.io/)
+
 A collection of three mini-games — **Snake**, **Sky Hopper** (an endless platform jumper) and **Block Drop** (a falling-block puzzle) — built in C++ with [raylib](https://www.raylib.com/). It runs as a desktop program and, compiled with Emscripten, in the browser. Players choose a game from the main menu and their high scores are saved automatically.
 
 The project started as practice for C++ programming with SFML and was later ported to raylib. Sky Hopper and Block Drop are practice games inspired by the classic platform-jumper and falling-block genres; all art in them except the credited backgrounds, and all sound, is original.
@@ -29,7 +31,7 @@ The project started as practice for C++ programming with SFML and was later port
 ## Requirements
 
 - **C++17 compiler** (MSVC, GCC or Clang)
-- **CMake 3.16+** — raylib 5.5 is downloaded automatically during configure
+- **CMake 3.21+** — raylib 5.5 is downloaded automatically during configure
 - For the web version: **[Emscripten](https://emscripten.org/)**
 
 ---
@@ -53,6 +55,8 @@ cmake --build build-web
 ```
 
 Serve `build-web/` with any static web server and open `index.html`.
+
+Pushing to `main` runs `.github/workflows/pages.yml`, which builds the web version and publishes it to GitHub Pages.
 
 ---
 
