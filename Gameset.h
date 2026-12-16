@@ -1,32 +1,49 @@
 #ifndef GAMESET_H
 #define GAMESET_H
 
-#include <iostream>
-#include <SFML/Graphics.hpp>
-#include <SFML/Audio.hpp>
-#include <cstring>
-#include <ctime>
-#include <random>
-#include <fstream>
-using namespace std;
+#include "raylib.h"
+#include <string>
 
-class Gamedata {
-	public:
-		int score;
-		Gamedata();
-		~Gamedata();
-		sf::Text scoreText, deadText, hscoreText, pauseText, nextText, levelText;
-		void setGamefont(sf::Font& font);
-		void setDeadText(sf::Text& text, sf::Font& font);
-		void setscoreText(sf::Text& text, sf::Font& font);
-		void setpauseText(sf::Text& text, sf::Font& font);
-		void setlevelText(sf::Text& text, sf::Font& font);
-		void draw(sf::RenderWindow& window, sf::Text& deadText, sf::Text& scoreText, sf::Text& hscoreText, sf::Vector2f WindowSize, const int MAX_Text_Index);
-		sf::Clock clock;
-		bool IsPaused, isDead;
-	private:
-		sf::Text text;
-		sf::Font font;
+// One screen of the program (a game). The menu shows again once `finished` is set.
+class Scene {
+public:
+	virtual ~Scene() = default;
+	virtual void Update(float dt) = 0;
+	virtual void Draw() = 0;
+	virtual int Width() const = 0;
+	virtual int Height() const = 0;
+	virtual const char* Title() const = 0;
+	bool finished = false;
 };
+
+// ---- Settings (changed in the Option menu) ----
+struct Settings {
+	int musicVolume = 7;   // 0..10, 0 = off
+	int soundVolume = 8;   // 0..10, 0 = off
+};
+extern Settings g_settings;
+
+// Volume for a music stream whose own level is `base` (0..1), scaled by the setting.
+float MusicVolume(float base);
+// Play a sound effect at `base` (0..1), scaled by the setting.
+void PlaySfx(Sound sound, float base = 1.0f);
+
+// ---- Text ----
+void LoadGameFont();
+void UnloadGameFont();
+Vector2 MeasureGameText(const std::string& text, float size);
+void DrawGameText(const std::string& text, Vector2 pos, float size, Color fill,
+	Color outline = BLANK, float outlineThickness = 0.0f);
+// "Game Over!", score and high score centred in a width x height area.
+void DrawGameOver(int width, int height, const std::string& scoreLine, const std::string& highScoreLine);
+// Score text in the top-right corner and level text in the top-left corner.
+void DrawHud(int width, const std::string& scoreLine, int level);
+// "Paused!" in the middle of a width x height area.
+void DrawPaused(int width, int height);
+
+// ---- High scores ----
+int LoadHighScore(const char* file);
+void SaveHighScore(const char* file, int score);
+void ResetHighScores();
 
 #endif // !GAMESET_H

@@ -1,41 +1,45 @@
 #ifndef MENU_H
 #define MENU_H
 
-#define MAX_MUMBER_OF_ITEMS 3
-#define MAX_MUMBER_OF_ITEMS2 4
-#include <SFML/Graphics.hpp>
-#include <SFML/Audio.hpp>
-#include <iostream>
-using namespace std;
+#include "Gameset.h"
+#include <string>
+#include <vector>
 
-class Menu
-{
-	public:
-		Menu(float Width, float Height);
-		~Menu();
-		sf::Texture backgroundTexture;
-		sf::Sprite backgroundSprite;
-		sf::RectangleShape background;
-		sf::Music BGM;
-		sf::SoundBuffer selectedBuffer;
-		sf::Sound selected;
-		void setbackground(float Width, float Height);
-		void draw(sf::RenderWindow& Window);
-		void MoveUp();
-		void MoveDown();
-		int GetPressedItem() {
-			return selectedItemIndex;
-		}
-		int GetPressedItem2() {
-			return selectedItemIndex2;
-		}
-		int menunumbers = 0;
-	private:
-		int selectedItemIndex;
-		int selectedItemIndex2;
-		sf::Font font;
-		sf::Text menu[MAX_MUMBER_OF_ITEMS], gamemenu[MAX_MUMBER_OF_ITEMS2];
-		sf::FloatRect menuBounds[MAX_MUMBER_OF_ITEMS], gamemenuBounds[MAX_MUMBER_OF_ITEMS2];
+enum class MenuAction { None, PlaySnake, PlayDoodleJump, PlayTetris, Quit };
+
+class Menu {
+public:
+	Menu(int width, int height);
+	~Menu();
+	MenuAction Update(float dt);
+	void Draw();
+	// Background music: paused while a game is running.
+	void PauseMusic();
+	void ResumeMusic();
+
+private:
+	enum class Page { Main, Games, Options, ConfirmReset };
+	enum OptionItem { OptMusic, OptSound, OptReset, OptBack, OPTION_COUNT };
+
+	int width, height;
+	Page page = Page::Main;
+	int mainIndex = 0, gamesIndex = 0, optionIndex = 0;
+	bool confirmYes = false;                           // selected answer on the reset confirmation
+	int savedMusicVolume = 7, savedSoundVolume = 8;   // restored when a muted setting is switched back on
+	std::string message;                               // short notice under the Option items
+	float messageTimer = 0.0f;
+
+	Texture2D background;
+	Sound selectSound;
+	Music bgm;
+
+	std::vector<std::string> Items() const;
+	int& SelectedIndex();
+	void ApplyMusicVolume();
+	MenuAction Select();
+	void ChangeVolume(int delta);
+	void DrawItems(const std::vector<std::string>& items, int selected) const;
+	void DrawCentered(const std::string& text, float y, float size, Color fill) const;
 };
 
 #endif // !MENU_H

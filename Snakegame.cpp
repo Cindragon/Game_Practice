@@ -1,200 +1,126 @@
 #include "Snakegame.h"
-using namespace std;
 
-Snakegame::~Snakegame() {
+static const char* HIGH_SCORE_FILE = "Snakehscore.txt";
 
-}
+SnakeGame::SnakeGame() {
+	blockTexture = LoadTexture("Snakegame/white.png");
+	bodyTexture = LoadTexture("Snakegame/red.png");
+	foodTexture = LoadTexture("Snakegame/green.png");
+	eatSound = LoadSound("Snakegame/Coin.wav");
+	dieSound = LoadSound("Snakegame/Mariodie.wav");
+	highScore = LoadHighScore(HIGH_SCORE_FILE);
 
-Snakegame S;
-sf::Vector2i FieldSize(30, 20);
-int Size = 16;
-sf::Vector2f WindowSize((float)Size* FieldSize.x, (float)Size* FieldSize.y);
-int foodnum = 0, level=1;
-int bodylength = 4, dir;
-bool isDead = false, eaten = false;
-float gametime = 0.1f;
-
-const int MAX_LENGTH = 30 * 20 + 1;   // whole field + 1 spare slot used by Move()
-struct Snake {
-	int x, y;
-} s[MAX_LENGTH];
-
-void setfoodpos() {
-	srand((unsigned)time(NULL));
-	for (int i = 0; i < 3; i++) {
-		S.food.push_back(sf::Vector2f((float)(rand() % FieldSize.x), (float)(rand() % FieldSize.y)));
+	for (int i = 0; i < length; i++) {
+		body[i] = { 2, 5 - i };
+	}
+	for (int i = 0; i < FOOD_COUNT; i++) {
+		PlaceFood(i);
 	}
 }
-void Move() {
-	for (int i = bodylength; i >0; i--) {
-		s[i].x = s[i - 1].x;
-		s[i].y = s[i - 1].y;
+
+SnakeGame::~SnakeGame() {
+	UnloadTexture(blockTexture);
+	UnloadTexture(bodyTexture);
+	UnloadTexture(foodTexture);
+	UnloadSound(eatSound);
+	UnloadSound(dieSound);
+}
+
+bool SnakeGame::OnBody(int x, int y) const {
+	for (int j = 0; j < length; j++) {
+		if (body[j].x == x && body[j].y == y) return true;
+	}
+	return false;
+}
+
+void SnakeGame::PlaceFood(int i) {
+	do {
+		food[i] = { GetRandomValue(0, FIELD_W - 1), GetRandomValue(0, FIELD_H - 1) };
+	} while (OnBody(food[i].x, food[i].y));
+}
+
+void SnakeGame::Move() {
+	for (int i = length; i > 0; i--) {
+		body[i] = body[i - 1];
 	}
 
-	if (dir == 0) s[0].y+=1;
-	if (dir == 1) s[0].x+=1;
-	if (dir == 2) s[0].y-=1;
-	if (dir == 3) s[0].x-=1;
+	lastDir = dir;
+	if (dir == 0) body[0].y += 1;
+	if (dir == 1) body[0].x += 1;
+	if (dir == 2) body[0].y -= 1;
+	if (dir == 3) body[0].x -= 1;
 
-	for (int i = 0; i < 3; i++) {
-		if (s[0].x == S.food[i].x && s[0].y == S.food[i].y) {
-			eaten = true;
-			S.eatSound.setVolume(20);
-			S.eatSound.play();
-			if (bodylength < MAX_LENGTH - 1) bodylength++;
-			foodnum++;
-			if (foodnum % 5 == 0) {
+	for (int i = 0; i < FOOD_COUNT; i++) {
+		if (body[0].x == food[i].x && body[0].y == food[i].y) {
+			PlaySfx(eatSound, 0.2f);
+			if (length < MAX_LENGTH - 1) length++;
+			foodEaten++;
+			if (foodEaten % 5 == 0) {
 				level++;
-				gametime *= 0.8;
-				cout << gametime << endl;
+				stepTime *= 0.8f;
 			}
-			S.score = foodnum * 10;
-			if (S.score > S.hscore) {
-				S.hscore = S.score;
-				ofstream outputFile("Snakehscore.txt");
-				// Write modified numbers to the file
-				outputFile << S.hscore;
-				outputFile.close();
+			score = foodEaten * 10;
+			if (score > highScore) {
+				highScore = score;
+				SaveHighScore(HIGH_SCORE_FILE, highScore);
 			}
-
-			while (true) {
-				S.food[i].x = float(rand() % FieldSize.x);
-				S.food[i].y = float(rand() % FieldSize.y);
-				bool check = false;
-				for (int j = 0; j < bodylength; j++) {
-					if (S.food[i].x == s[j].x &&
-						S.food[i].y == s[j].y) {
-						check = true;
-						break;
-					}
-				}
-				if (!check) break;
-			}
+			PlaceFood(i);
 		}
-		eaten = false;
 	}
 
-	if (s[0].x >= FieldSize.x || s[0].x<0 ||
-		s[0].y>=FieldSize.y || s[0].y <0) {
-		isDead = true;
-		S.dieSound.setVolume(30);
-		S.dieSound.play();
-	}
-
-	for (int i = 1; i < bodylength; i++) {
-		if (s[0].x == s[i].x && s[0].y == s[i].y) {
-			isDead = true;
-			S.dieSound.setVolume(30);
-			S.dieSound.play();
+	bool hitWall = body[0].x >= FIELD_W || body[0].x < 0 || body[0].y >= FIELD_H || body[0].y < 0;
+	bool hitSelf = false;
+	for (int i = 1; i < length; i++) {
+		if (body[0].x == body[i].x && body[0].y == body[i].y) {
+			hitSelf = true;
 			break;
 		}
 	}
+	if (hitWall || hitSelf) {
+		dead = true;
+		PlaySfx(dieSound, 0.3f);
+	}
 }
 
-int Snake() {
-	S = Snakegame();
-	S.IsPaused = false;
-	bodylength = 4;
-	dir = 0;
-	memset(s, 0, sizeof(s));
-	for (int i = 0; i < bodylength; i++) {
-		s[i].x = 2;
-		s[i].y = 5 - i;
+void SnakeGame::Update(float dt) {
+	if (IsKeyPressed(KEY_ESCAPE)) {
+		finished = true;
+		return;
 	}
-	foodnum = 0;
-	level = 1;
-	gametime = 0.1f;
-	isDead = false;
-	srand((unsigned)time(NULL));
-	S.setenv();
-	S.setSFX();
-	sf::RenderWindow Swindow(sf::VideoMode((unsigned int)WindowSize.x, (unsigned int)WindowSize.y),"Snake Game");
-	Swindow.setFramerateLimit(60);
-	const int MAX_Text_Index = 3;
-	setfoodpos();
-	S.setGamefont(S.Sfont);
-	S.setscoreText(S.scoreText, S.Sfont);
-	S.setscoreText(S.hscoreText, S.Sfont);
-	S.setDeadText(S.deadText, S.Sfont);
-	S.setpauseText(S.pauseText, S.Sfont);
-	S.setlevelText(S.levelText, S.Sfont);
-	while (Swindow.isOpen()) {
-		sf::Event Sevt;
-		if (Swindow.pollEvent(Sevt)) {
-			if (Sevt.type == sf::Event::Closed || sf::Keyboard::isKeyPressed(sf::Keyboard::Escape)) {
-				Swindow.close();
-				return EXIT_SUCCESS;
-			}
-			if (Sevt.type == sf::Event::KeyPressed) {
-				switch (Sevt.key.code) {
-					case(sf::Keyboard::Down):
-						if(dir!=2)
-							dir = 0;
-						break;
-					case(sf::Keyboard::Right):
-						if(dir!=3)
-							dir = 1;
-						break;
-					case(sf::Keyboard::Up):
-						if(dir!=0)
-							dir = 2;
-						break;
-					case(sf::Keyboard::Left):
-						if(dir!=1)
-							dir = 3;
-						break;
-					case(sf::Keyboard::Space):
-						S.IsPaused = !S.IsPaused;
-						cout << "Paused!"<< endl;
-						break;
-				}
-			}
-		}
-		if (S.clock.getElapsedTime().asSeconds() >= gametime && !S.IsPaused && !isDead) {
+	if (IsKeyPressed(KEY_DOWN) && lastDir != 2) dir = 0;
+	if (IsKeyPressed(KEY_RIGHT) && lastDir != 3) dir = 1;
+	if (IsKeyPressed(KEY_UP) && lastDir != 0) dir = 2;
+	if (IsKeyPressed(KEY_LEFT) && lastDir != 1) dir = 3;
+	if (IsKeyPressed(KEY_SPACE) && !dead) paused = !paused;
+
+	if (!paused && !dead) {
+		timer += dt;
+		if (timer >= stepTime) {
+			timer = 0.0f;
 			Move();
-			S.clock.restart();
 		}
-		Swindow.clear();
-
-		for (int i = 0; i < FieldSize.x; i++) {
-			for (int j = 0; j < FieldSize.y; j++) {
-				S.blockSprite.setPosition(float(i * Size), float(j * Size));
-				Swindow.draw(S.blockSprite);
-			}
-		}
-
-		for (int i = 0; i < bodylength; i++) {
-			S.bodySprite.setPosition((float)s[i].x*Size, (float)s[i].y*Size);
-			Swindow.draw(S.bodySprite);
-		}
-
-		for (int i = 0; i < 3; i++) {
-			S.foodSprite.setPosition(S.food[i].x * Size, S.food[i].y * Size);
-			Swindow.draw(S.foodSprite);
-		}
-
-		S.scoreText.setString("Score: " + to_string(S.score));
-		S.hscoreText.setString("Hightest Score: " + to_string(S.hscore));
-		sf::FloatRect scoreTextBounds = S.scoreText.getLocalBounds();
-		S.scoreText.setOrigin((scoreTextBounds.width) + 5, 0.f);
-		S.scoreText.setPosition(WindowSize.x, 0);
-		Swindow.draw(S.scoreText);
-		S.levelText.setString("Level: " + to_string(level));
-		S.levelText.setPosition(2, 0);
-		Swindow.draw(S.levelText);
-
-		if (S.IsPaused) {
-			sf::FloatRect pauseTextbound = S.pauseText.getLocalBounds();
-			S.pauseText.setOrigin(0, 0);
-			S.pauseText.setPosition(sf::Vector2f((WindowSize.x - pauseTextbound.width) / 2.0f, (WindowSize.y - pauseTextbound.height) / 2.0f));
-			Swindow.draw(S.pauseText);
-		}
-		 
-		if (isDead) {
-			S.draw(Swindow, S.deadText, S.scoreText, S.hscoreText, WindowSize, MAX_Text_Index);
-		}
-
-		Swindow.display();
 	}
-	return EXIT_SUCCESS;
+}
+
+void SnakeGame::Draw() {
+	for (int i = 0; i < FIELD_W; i++) {
+		for (int j = 0; j < FIELD_H; j++) {
+			DrawTexture(blockTexture, i * CELL, j * CELL, WHITE);
+		}
+	}
+	for (int i = 0; i < length; i++) {
+		DrawTexture(bodyTexture, body[i].x * CELL, body[i].y * CELL, WHITE);
+	}
+	for (int i = 0; i < FOOD_COUNT; i++) {
+		DrawTexture(foodTexture, food[i].x * CELL, food[i].y * CELL, WHITE);
+	}
+
+	DrawHud(Width(), "Score: " + std::to_string(score), level);
+	if (paused) {
+		DrawPaused(Width(), Height());
+	}
+	if (dead) {
+		DrawGameOver(Width(), Height(), "Score: " + std::to_string(score),
+			"Highest Score: " + std::to_string(highScore));
+	}
 }

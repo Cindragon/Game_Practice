@@ -1,21 +1,20 @@
 cmake_minimum_required(VERSION 3.21)
-project(GameSet LANGUAGES CXX)
+project(GameSet LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# SFML 2.6.x is fetched and built together with the game.
-# Do not bump to SFML 3: its API differs and this code is written for SFML 2.
+# raylib 5.5 is fetched and built together with the game (static library, no extra DLLs).
+if(MSVC)
+    add_compile_options(/utf-8)   # raylib's sources are UTF-8; avoids C4819 on non-English Windows
+endif()
+
 include(FetchContent)
-# Shared SFML (DLLs), like the original Visual Studio setup: Snakegame.cpp has a global
-# Snakegame object holding SFML resources, which crashes at startup with static SFML.
-set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
-set(SFML_BUILD_NETWORK OFF CACHE BOOL "" FORCE)
-FetchContent_Declare(SFML
-    GIT_REPOSITORY https://github.com/SFML/SFML.git
-    GIT_TAG 2.6.2
-    GIT_SHALLOW ON)
-FetchContent_MakeAvailable(SFML)
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(raylib
+    URL https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz)
+FetchContent_MakeAvailable(raylib)
 
 add_executable(GameSet
     main.cpp
@@ -23,8 +22,18 @@ add_executable(GameSet
     Gameset.cpp
     Snakegame.cpp
     Doodlejumpgame.cpp
-    Tetrisgame3.cpp)
-target_link_libraries(GameSet PRIVATE sfml-graphics sfml-audio sfml-window sfml-system)
+    Tetrisgame.cpp
+    Platform.cpp)
+target_link_libraries(GameSet PRIVATE raylib)
+
+if(WIN32)
+    target_link_libraries(GameSet PRIVATE imm32)   # DisableImeForWindow
+    # Release: no console window. Debug keeps it for raylib's log.
+    set_target_properties(GameSet PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
+    if(MSVC)
+        target_link_options(GameSet PRIVATE $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)
+    endif()
+endif()
 
 # The games load assets by relative path, so put them next to the exe.
 # High-score files are not copied: the games create them on the first new record.
@@ -38,19 +47,3 @@ foreach(file background.png segoeui.ttf)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 ${CMAKE_SOURCE_DIR}/${file} $<TARGET_FILE_DIR:GameSet>)
 endforeach()
-
-# Copy the SFML DLLs next to the exe.
-add_custom_command(TARGET GameSet POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:GameSet> $<TARGET_FILE_DIR:GameSet>
-    COMMAND_EXPAND_LISTS)
-
-# sfml-audio needs OpenAL at runtime.
-if(WIN32)
-    if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-        set(OPENAL_DLL ${sfml_SOURCE_DIR}/extlibs/bin/x64/openal32.dll)
-    else()
-        set(OPENAL_DLL ${sfml_SOURCE_DIR}/extlibs/bin/x86/openal32.dll)
-    endif()
-    add_custom_command(TARGET GameSet POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${OPENAL_DLL} $<TARGET_FILE_DIR:GameSet>)
-endif()

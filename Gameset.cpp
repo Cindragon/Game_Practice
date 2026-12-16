@@ -1,64 +1,88 @@
 #include "Gameset.h"
-using namespace std;
+#include <cstdio>
+#include <fstream>
 
-Gamedata::Gamedata() : score(0), IsPaused(false), isDead(false) {
+Settings g_settings;
 
+static Font g_font;
+static const float FONT_SPACING = 1.0f;
+static const char* const HIGH_SCORE_FILES[] = { "Snakehscore.txt", "Doodlejumphscore.txt", "Tetrishscore.txt" };
+
+float MusicVolume(float base) {
+	return base * (float)g_settings.musicVolume / 10.0f;
 }
 
-Gamedata::~Gamedata() {
-
+void PlaySfx(Sound sound, float base) {
+	if (g_settings.soundVolume == 0) return;
+	SetSoundVolume(sound, base * (float)g_settings.soundVolume / 10.0f);
+	PlaySound(sound);
 }
 
-void Gamedata::setGamefont(sf::Font& font) {
-	if (!font.loadFromFile("segoeui.ttf")) {
-		cout << "Can't read Font file" << endl;
+void LoadGameFont() {
+	g_font = LoadFontEx("segoeui.ttf", 64, nullptr, 0);
+	SetTextureFilter(g_font.texture, TEXTURE_FILTER_BILINEAR);
+}
+
+void UnloadGameFont() {
+	UnloadFont(g_font);
+}
+
+Vector2 MeasureGameText(const std::string& text, float size) {
+	return MeasureTextEx(g_font, text.c_str(), size, FONT_SPACING);
+}
+
+void DrawGameText(const std::string& text, Vector2 pos, float size, Color fill, Color outline, float outlineThickness) {
+	if (outlineThickness > 0.0f) {
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dy = -1; dy <= 1; dy++) {
+				if (dx == 0 && dy == 0) continue;
+				Vector2 p = { pos.x + dx * outlineThickness, pos.y + dy * outlineThickness };
+				DrawTextEx(g_font, text.c_str(), p, size, FONT_SPACING, outline);
+			}
+		}
 	}
+	DrawTextEx(g_font, text.c_str(), pos, size, FONT_SPACING, fill);
 }
 
-void Gamedata::setscoreText(sf::Text& text, sf::Font& font) {
-	text.setFont(font);
-	text.setCharacterSize(25);
-	text.setFillColor(sf::Color::Blue);
-	text.setStyle(sf::Text::Bold);
-	text.setOutlineColor(sf::Color::White);
-	text.setOutlineThickness(1.5);
-	text.setOrigin(0, 0);
+void DrawGameOver(int width, int height, const std::string& scoreLine, const std::string& highScoreLine) {
+	const int MAX_Text_Index = 3;
+	const float size = 30.0f;
+	Vector2 dead = MeasureGameText("Game Over!", size);
+	Vector2 score = MeasureGameText(scoreLine, size);
+	Vector2 high = MeasureGameText(highScoreLine, size);
+	float step = (height - dead.y) / (MAX_Text_Index + 1);
+	DrawGameText("Game Over!", { (width - dead.x) / 2.0f, step * 1 }, size, RED, WHITE, 1.5f);
+	DrawGameText(scoreLine, { (width - score.x) / 2.0f, step * 2 }, size, BLUE, WHITE, 1.5f);
+	DrawGameText(highScoreLine, { (width - high.x) / 2.0f, step * 3 }, size, BLUE, WHITE, 1.5f);
 }
 
-void Gamedata::setlevelText(sf::Text& text, sf::Font& font) {
-	setscoreText(text, font);
-}
-void Gamedata::setDeadText(sf::Text& text, sf::Font& font) {
-	text.setFont(font);
-	text.setCharacterSize(30);
-	text.setStyle(sf::Text::Bold);
-	text.setFillColor(sf::Color::Red);
-	text.setString("Game Over!");
-	text.setOutlineColor(sf::Color::White);
-	text.setOutlineThickness(1.5);
+void DrawHud(int width, const std::string& scoreLine, int level) {
+	const float size = 25.0f;
+	Vector2 score = MeasureGameText(scoreLine, size);
+	DrawGameText(scoreLine, { width - score.x - 5.0f, 0.0f }, size, BLUE, WHITE, 1.5f);
+	DrawGameText("Level: " + std::to_string(level), { 2.0f, 0.0f }, size, BLUE, WHITE, 1.5f);
 }
 
-void Gamedata::setpauseText(sf::Text& text, sf::Font& font) {
-	text.setFont(font);
-	text.setCharacterSize(40);
-	text.setStyle(sf::Text::Bold);
-	text.setFillColor(sf::Color::Blue);
-	text.setString("Paused!");
-	text.setOutlineColor(sf::Color::White);
-	text.setOutlineThickness(1.5);
+void DrawPaused(int width, int height) {
+	const float size = 40.0f;
+	Vector2 p = MeasureGameText("Paused!", size);
+	DrawGameText("Paused!", { (width - p.x) / 2.0f, (height - p.y) / 2.0f }, size, BLUE, WHITE, 1.5f);
 }
 
-void Gamedata::draw(sf::RenderWindow& window, sf::Text& deadText, sf::Text& scoreText, sf::Text& hscoreText, sf::Vector2f WindowSize, const int MAX_Text_Index) {
-	sf::FloatRect deadTextbound = deadText.getLocalBounds();
-	sf::FloatRect scoreTextbound = scoreText.getLocalBounds();
-	sf::FloatRect hscoreTextbound = hscoreText.getLocalBounds();
-	scoreText.setOrigin(0, 0);
-	deadText.setPosition(sf::Vector2f((WindowSize.x - deadTextbound.width) / 2.0f, (WindowSize.y - deadTextbound.height) / (MAX_Text_Index + 1) * 1));
-	scoreText.setPosition(sf::Vector2f((WindowSize.x - scoreTextbound.width) / 2.0f, (WindowSize.y - deadTextbound.height) / (MAX_Text_Index + 1) * 2));
-	hscoreText.setPosition((WindowSize.x - hscoreTextbound.width) / 2.0f, (WindowSize.y - deadTextbound.height) / (MAX_Text_Index + 1) * 3);
-	scoreText.setCharacterSize(30);
-	hscoreText.setCharacterSize(30);
-	window.draw(deadText);
-	window.draw(scoreText);
-	window.draw(hscoreText);
+int LoadHighScore(const char* file) {
+	std::ifstream in(file);
+	int value = 0;
+	if (in >> value) return value;
+	return 0;
+}
+
+void SaveHighScore(const char* file, int score) {
+	std::ofstream out(file);
+	out << score;
+}
+
+void ResetHighScores() {
+	for (const char* file : HIGH_SCORE_FILES) {
+		std::remove(file);
+	}
 }
