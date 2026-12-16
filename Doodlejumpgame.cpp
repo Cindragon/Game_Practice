@@ -20,6 +20,8 @@ DoodleJumpGame::DoodleJumpGame() {
 			}
 		}
 	}
+	// Always start with a platform under the doodle; with only random ones it could fall straight to "Game Over".
+	plat[0] = { playerX + 10, 450 };
 }
 
 DoodleJumpGame::~DoodleJumpGame() {

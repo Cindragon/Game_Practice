@@ -9,6 +9,10 @@ if(MSVC)
     add_compile_options(/utf-8)   # raylib's sources are UTF-8; avoids C4819 on non-English Windows
 endif()
 
+if(EMSCRIPTEN)
+    set(PLATFORM Web CACHE STRING "" FORCE)   # raylib: build for the browser (WebGL)
+endif()
+
 include(FetchContent)
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
@@ -33,6 +37,24 @@ if(WIN32)
     if(MSVC)
         target_link_options(GameSet PRIVATE $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)
     endif()
+endif()
+
+if(EMSCRIPTEN)
+    # Web build: emcmake cmake -S . -B build-web  ->  build-web/index.html (+ .js .wasm .data)
+    set_target_properties(GameSet PROPERTIES OUTPUT_NAME index SUFFIX ".html")
+    set(WEB_ASSETS)
+    foreach(asset Snakegame Doodlejumpgame Tetrisgame mainmenu background.png segoeui.ttf)
+        # SHELL: keeps each flag/value pair together (CMake would de-duplicate a bare repeated flag).
+        list(APPEND WEB_ASSETS "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/${asset}@/${asset}\"")
+    endforeach()
+    target_link_options(GameSet PRIVATE
+        -sUSE_GLFW=3
+        -sALLOW_MEMORY_GROWTH=1
+        -sEXPORTED_RUNTIME_METHODS=UTF8ToString,HEAPF32   # HEAPF32: raylib's audio (miniaudio) needs it on Emscripten 4+
+        --shell-file ${CMAKE_SOURCE_DIR}/web/shell.html
+        ${WEB_ASSETS})
+    set_property(TARGET GameSet APPEND PROPERTY LINK_DEPENDS ${CMAKE_SOURCE_DIR}/web/shell.html)
+    return()
 endif()
 
 # The games load assets by relative path, so put them next to the exe.

@@ -33,7 +33,11 @@ void Menu::ApplyMusicVolume() {
 std::vector<std::string> Menu::Items() const {
 	switch (page) {
 	case Page::Main:
+#if defined(PLATFORM_WEB)
+		return { "Play", "Option" };   // a web page has nothing to exit to
+#else
 		return { "Play", "Option", "Exit" };
+#endif
 	case Page::Games:
 		return { "Snake", "Doodle Jump", "Tetris", "Return" };
 	default:
@@ -117,7 +121,9 @@ MenuAction Menu::Update(float dt) {
 	}
 
 	if (IsKeyPressed(KEY_ESCAPE)) {
+#if !defined(PLATFORM_WEB)
 		if (page == Page::Main) return MenuAction::Quit;
+#endif
 		page = Page::Main;
 		return MenuAction::None;
 	}

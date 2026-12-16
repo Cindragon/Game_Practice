@@ -2,6 +2,21 @@
 #include <cstdio>
 #include <fstream>
 
+#if defined(PLATFORM_WEB)
+#include <emscripten/emscripten.h>
+// The browser version keeps high scores in localStorage (files would vanish on reload).
+EM_JS(int, WebLoadInt, (const char* key), {
+	try { var v = localStorage.getItem("gameset:" + UTF8ToString(key)); return v ? (parseInt(v, 10) | 0) : 0; }
+	catch (e) { return 0; }
+});
+EM_JS(void, WebSaveInt, (const char* key, int value), {
+	try { localStorage.setItem("gameset:" + UTF8ToString(key), String(value)); } catch (e) {}
+});
+EM_JS(void, WebRemove, (const char* key), {
+	try { localStorage.removeItem("gameset:" + UTF8ToString(key)); } catch (e) {}
+});
+#endif
+
 Settings g_settings;
 
 static Font g_font;
@@ -70,19 +85,31 @@ void DrawPaused(int width, int height) {
 }
 
 int LoadHighScore(const char* file) {
+#if defined(PLATFORM_WEB)
+	return WebLoadInt(file);
+#else
 	std::ifstream in(file);
 	int value = 0;
 	if (in >> value) return value;
 	return 0;
+#endif
 }
 
 void SaveHighScore(const char* file, int score) {
+#if defined(PLATFORM_WEB)
+	WebSaveInt(file, score);
+#else
 	std::ofstream out(file);
 	out << score;
+#endif
 }
 
 void ResetHighScores() {
 	for (const char* file : HIGH_SCORE_FILES) {
+#if defined(PLATFORM_WEB)
+		WebRemove(file);
+#else
 		std::remove(file);
+#endif
 	}
 }
