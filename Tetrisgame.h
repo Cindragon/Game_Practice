@@ -12,7 +12,7 @@ public:
 	void Draw() override;
 	int Width() const override { return FIELD_W * BLOCK; }
 	int Height() const override { return FIELD_H * BLOCK; }
-	const char* Title() const override { return "Tetrisgame"; }
+	const char* Title() const override { return "Block Drop"; }
 
 private:
 	static const int BLOCK = 40;        // block texture size in pixels

@@ -1,8 +1,8 @@
 # Mini-Game Compilation
 
-A collection of three classic mini-games — **Snake**, **Doodle Jump**, and **Tetris** — built in C++ using the SFML library. Players choose a game from the main menu and their high scores are saved automatically.
+A collection of three mini-games — **Snake**, **Sky Hopper** (an endless platform jumper) and **Block Drop** (a falling-block puzzle) — built in C++ with [raylib](https://www.raylib.com/). It runs as a desktop program and, compiled with Emscripten, in the browser. Players choose a game from the main menu and their high scores are saved automatically.
 
-The primary purpose of this project is to practice and improve C++ programming skills and gain hands-on experience with SFML (Simple and Fast Multimedia Library).
+The project started as practice for C++ programming with SFML and was later ported to raylib. Sky Hopper and Block Drop are practice games inspired by the classic platform-jumper and falling-block genres; all art in them except the credited backgrounds, and all sound, is original.
 
 ---
 
@@ -18,30 +18,41 @@ The primary purpose of this project is to practice and improve C++ programming s
 
 ## Features
 
-- Main menu with background music and navigation
-- Three playable mini-games: Snake, Doodle Jump, and Tetris
-- Persistent high score tracking (saved to `.txt` files)
-- Sound effects and background music for each game
-- Pause functionality in Snake and Tetris
+- Main menu with background music and an Option screen (music / sound volume, reset high scores)
+- Three playable mini-games: Snake, Sky Hopper and Block Drop
+- Persistent high scores (`.txt` files on desktop, browser storage on the web)
+- Sound effects and background music
+- Pause in Snake and Block Drop
 
 ---
 
 ## Requirements
 
-- **C++ compiler** supporting C++11 or later (e.g., MSVC, GCC, Clang)
-- **SFML 2.x** — [https://www.sfml-dev.org/download.php](https://www.sfml-dev.org/download.php)
-- **Visual Studio** (project files included: `.sln` / `.vcxproj`)
+- **C++17 compiler** (MSVC, GCC or Clang)
+- **CMake 3.16+** — raylib 5.5 is downloaded automatically during configure
+- For the web version: **[Emscripten](https://emscripten.org/)**
 
 ---
 
 ## Installation & How to Build
 
-1. **Install SFML 2.x** and make sure it is linked to your build environment.
-2. **Clone or download** this repository.
-3. Open `Game set.sln` in **Visual Studio**.
-4. Ensure the SFML include and library paths are set correctly in the project properties.
-5. **Build** the solution (Build → Build Solution, or `Ctrl+Shift+B`).
-6. Run the resulting executable from the project's root directory so that all asset folders (`Snakegame/`, `Doodlejumpgame/`, `Tetrisgame/`) and resource files are found correctly.
+Desktop:
+
+```
+cmake -S . -B build
+cmake --build build --config Release
+```
+
+The program and its asset folders end up in `build/Release/` (or `build/` with single-config generators).
+
+Web (inside an Emscripten environment):
+
+```
+emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
+cmake --build build-web
+```
+
+Serve `build-web/` with any static web server and open `index.html`.
 
 ---
 
@@ -53,7 +64,8 @@ The primary purpose of this project is to practice and improve C++ programming s
 |-----|--------|
 | ↑ / ↓ Arrow | Navigate menu items |
 | Enter | Select |
-| Escape | Exit |
+| Left / Right | Change a volume (Option screen) |
+| Escape | Back / Exit |
 
 ### Snake
 
@@ -63,7 +75,7 @@ The primary purpose of this project is to practice and improve C++ programming s
 | Space | Pause / Resume |
 | Escape | Quit to menu |
 
-### Doodle Jump
+### Sky Hopper
 
 | Key | Action |
 |-----|--------|
@@ -72,7 +84,7 @@ The primary purpose of this project is to practice and improve C++ programming s
 
 The character jumps automatically when landing on a platform. Survive as long as possible and beat your high score!
 
-### Tetris
+### Block Drop
 
 | Key | Action |
 |-----|--------|
@@ -96,18 +108,18 @@ Clear lines to score points. The game speeds up as your score increases!
 
 <img width="478" height="350" alt="4" src="https://github.com/user-attachments/assets/0088203f-e3aa-4237-a80c-f2b3ab297449" />
 
-**Doodle Jump gameplay**
+**Sky Hopper gameplay**
 
-<img width="399" height="560" alt="3" src="https://github.com/user-attachments/assets/c382d994-fd0b-4380-8327-874278bfdad8" />
+<img width="400" height="533" alt="Sky Hopper" src="docs/sky-hopper.png" />
 
-**Tetris gameplay**
+**Block Drop gameplay**
 
-<img width="603" height="831" alt="螢幕擷取畫面 2024-01-12 173822" src="https://github.com/user-attachments/assets/f7896f03-f93e-4643-9481-2e394b70f97f" />
+<img width="450" height="600" alt="Block Drop" src="docs/block-drop.png" />
 
 ## Credits
 
 - **Main menu background** — Designed by stockgiu / [Freepik](http://www.freepik.com) (see `License free(for_background_image).txt`)
-- **Tetris background** — Photo by [Zane Lee](https://unsplash.com/@zane404) on [Unsplash](https://unsplash.com/photos/IHj0xtWtLKE)
+- **Block Drop background** — Photo by [Zane Lee](https://unsplash.com/@zane404) on [Unsplash](https://unsplash.com/photos/IHj0xtWtLKE)
 - **Font** — [Open Sans](https://github.com/googlefonts/opensans), SIL Open Font License 1.1 (`fonts/OFL.txt`)
 - **Sound effects and music** — original, generated by `tools/make_sounds.py`
 

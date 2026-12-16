@@ -39,7 +39,7 @@ std::vector<std::string> Menu::Items() const {
 		return { "Play", "Option", "Exit" };
 #endif
 	case Page::Games:
-		return { "Snake", "Doodle Jump", "Tetris", "Return" };
+		return { "Snake", "Sky Hopper", "Block Drop", "Return" };
 	default:
 		return { "Music: " + VolumeText(g_settings.musicVolume),
 				 "Sound: " + VolumeText(g_settings.soundVolume),

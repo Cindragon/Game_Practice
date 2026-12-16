@@ -11,7 +11,7 @@ public:
 	void Draw() override;
 	int Width() const override { return 400; }
 	int Height() const override { return 533; }
-	const char* Title() const override { return "Doodle Game"; }
+	const char* Title() const override { return "Sky Hopper"; }
 
 private:
 	static const int PLATFORM_COUNT = 10;
