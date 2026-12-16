@@ -43,7 +43,7 @@ if(EMSCRIPTEN)
     # Web build: emcmake cmake -S . -B build-web  ->  build-web/index.html (+ .js .wasm .data)
     set_target_properties(GameSet PROPERTIES OUTPUT_NAME index SUFFIX ".html")
     set(WEB_ASSETS)
-    foreach(asset Snakegame Doodlejumpgame Tetrisgame mainmenu background.png segoeui.ttf)
+    foreach(asset Snakegame Doodlejumpgame Tetrisgame mainmenu fonts background.png)
         # SHELL: keeps each flag/value pair together (CMake would de-duplicate a bare repeated flag).
         list(APPEND WEB_ASSETS "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/${asset}@/${asset}\"")
     endforeach()
@@ -59,12 +59,12 @@ endif()
 
 # The games load assets by relative path, so put them next to the exe.
 # High-score files are not copied: the games create them on the first new record.
-foreach(dir Snakegame Doodlejumpgame Tetrisgame mainmenu)
+foreach(dir Snakegame Doodlejumpgame Tetrisgame mainmenu fonts)
     add_custom_command(TARGET GameSet POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory
                 ${CMAKE_SOURCE_DIR}/${dir} $<TARGET_FILE_DIR:GameSet>/${dir})
 endforeach()
-foreach(file background.png segoeui.ttf)
+foreach(file background.png)
     add_custom_command(TARGET GameSet POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 ${CMAKE_SOURCE_DIR}/${file} $<TARGET_FILE_DIR:GameSet>)

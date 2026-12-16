@@ -48,9 +48,9 @@ TetrisGame::TetrisGame() {
 	backgroundTexture = LoadTexture("Tetrisgame/backgroundblack.png");
 	backgroundZoneTexture = LoadTexture("Tetrisgame/backgroundzone.png");
 	lineSound = LoadSound("Tetrisgame/line.wav");
-	music = LoadMusicStream("Tetrisgame/Tetris Theme.ogg");
+	music = LoadMusicStream("Tetrisgame/music.wav");
 	music.looping = true;
-	SetMusicVolume(music, MusicVolume(0.25f));
+	SetMusicVolume(music, MusicVolume(0.6f));
 	PlayMusicStream(music);
 
 	highScore = LoadHighScore(HIGH_SCORE_FILE);

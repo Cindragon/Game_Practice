@@ -8,7 +8,7 @@ DoodleJumpGame::DoodleJumpGame() {
 	backgroundTexture = LoadTexture("Doodlejumpgame/background.png");
 	platformTexture = LoadTexture("Doodlejumpgame/platform.png");
 	jumpSound = LoadSound("Doodlejumpgame/jump.wav");
-	fallSound = LoadSound("Doodlejumpgame/falling.wav");
+	fallSound = LoadSound("Doodlejumpgame/fall.wav");
 	highScore = LoadHighScore(HIGH_SCORE_FILE);
 
 	for (int i = 0; i < PLATFORM_COUNT; i++) {

@@ -34,7 +34,7 @@ void PlaySfx(Sound sound, float base) {
 }
 
 void LoadGameFont() {
-	g_font = LoadFontEx("segoeui.ttf", 64, nullptr, 0);
+	g_font = LoadFontEx("fonts/OpenSans-Bold.ttf", 64, nullptr, 0);
 	SetTextureFilter(g_font.texture, TEXTURE_FILTER_BILINEAR);
 }
 

@@ -1,6 +1,6 @@
 #include "Menu.h"
 
-static const float BGM_LEVEL = 0.5f;   // BGM.wav is loud; this is its level at 100 % music volume
+static const float BGM_LEVEL = 0.6f;   // level of bgm.wav at 100 % music volume
 
 static std::string VolumeText(int volume) {
 	return volume == 0 ? std::string("Off") : std::to_string(volume * 10) + "%";
@@ -10,7 +10,7 @@ Menu::Menu(int width, int height) : width(width), height(height) {
 	background = LoadTexture("background.png");
 	SetTextureFilter(background, TEXTURE_FILTER_BILINEAR);
 	selectSound = LoadSound("mainmenu/select.wav");
-	bgm = LoadMusicStream("mainmenu/BGM.wav");
+	bgm = LoadMusicStream("mainmenu/bgm.wav");
 	bgm.looping = true;
 	ApplyMusicVolume();
 	PlayMusicStream(bgm);

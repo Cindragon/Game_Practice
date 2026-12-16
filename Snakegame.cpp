@@ -6,8 +6,8 @@ SnakeGame::SnakeGame() {
 	blockTexture = LoadTexture("Snakegame/white.png");
 	bodyTexture = LoadTexture("Snakegame/red.png");
 	foodTexture = LoadTexture("Snakegame/green.png");
-	eatSound = LoadSound("Snakegame/Coin.wav");
-	dieSound = LoadSound("Snakegame/Mariodie.wav");
+	eatSound = LoadSound("Snakegame/eat.wav");
+	dieSound = LoadSound("Snakegame/die.wav");
 	highScore = LoadHighScore(HIGH_SCORE_FILE);
 
 	for (int i = 0; i < length; i++) {
