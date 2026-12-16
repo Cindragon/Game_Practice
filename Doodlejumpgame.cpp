@@ -1,107 +1,108 @@
-# include "Doodlejumpgame.h"
-using namespace std;
+#include "Doodlejumpgame.h"
 
-Doodlejumpgame::~Doodlejumpgame() {
-};
+static const char* HIGH_SCORE_FILE = "Doodlejumphscore.txt";
+static const float STEP = 1.0f / 60.0f;
 
-int DoodleJump() {
-	const int MAX_Text_Index = 3;
-	srand((unsigned)time(NULL));
-	Doodlejumpgame D;
-	sf::Vector2f WindowSize((float)D.Windowwidth, (float)D.Windowheight);
-	sf::RenderWindow Dwindow(sf::VideoMode((unsigned int)WindowSize.x, (unsigned int)WindowSize.y), "Doodle Game");
-	Dwindow.setFramerateLimit(60);
+DoodleJumpGame::DoodleJumpGame() {
+	doodleTexture = LoadTexture("Doodlejumpgame/doodle.png");
+	backgroundTexture = LoadTexture("Doodlejumpgame/background.png");
+	platformTexture = LoadTexture("Doodlejumpgame/platform.png");
+	jumpSound = LoadSound("Doodlejumpgame/jump.wav");
+	fallSound = LoadSound("Doodlejumpgame/fall.wav");
+	highScore = LoadHighScore(HIGH_SCORE_FILE);
 
-	D.setGamefont(D.font);
-
-	int pWidth = D.platformtexture.getSize().x;
-	int pHeight = D.platformtexture.getSize().y;
-	D.setplat(pWidth, pHeight);
-
-	D.setscoreText(D.scoreText, D.font);
-	D.setscoreText(D.hscoreText, D.font);
-	D.setDeadText(D.deadText, D.font);
-	D.setlevelText(D.levelText, D.font);
-	sf::FloatRect deadTextbound = D.deadText.getLocalBounds();
-
-	int playerX = 100, playerY = 100, h = 200, level = 1, speed = 3;
-	float dy = 0.f;
-	bool isDead = false;
-	D.IsPaused=false;
-
-	while (Dwindow.isOpen()) {
-		sf::Event Devt;
-		if (Dwindow.pollEvent(Devt)) {
-			if (Devt.type == sf::Event::Closed || sf::Keyboard::isKeyPressed(sf::Keyboard::Escape)) {
-				Dwindow.close();
-				return EXIT_SUCCESS;
+	for (int i = 0; i < PLATFORM_COUNT; i++) {
+		plat[i].x = GetRandomValue(0, Width() - platformTexture.width);
+		plat[i].y = GetRandomValue(90, 530);
+		for (int j = 0; j < i; j++) {
+			if (plat[i].y == plat[j].y) {
+				plat[i].y = GetRandomValue(90, 530);
 			}
 		}
-		D.move(playerX, speed);
-
-		dy += 0.2f;
-		playerY += dy;
-		if (playerY < h) {
-			for (int i = 0; i < 10; i++) {
-				playerY = h;
-				D.plat[i].y = (unsigned)(D.plat[i].y - dy);
-				if (D.plat[i].y > 553) {
-					D.plat[i].y = 0;
-					D.plat[i].x = rand() % (int (WindowSize.x) - pWidth);
-				}
-			}
-		}
-
-		if (playerY == h && dy < (-1.62)) {
-			D.score++;
-			if (D.score % 300 == 0) {
-				level++;
-				speed = (int)(speed * 1.5);
-				cout << speed << endl;
-			}
-			if (D.score > D.hscore) {
-				D.hscore = D.score;
-				ofstream outputFile("Doodlejumphscore.txt");
-				// Write modified numbers to the file
-				outputFile << D.hscore;
-				outputFile.close();
-			}
-		}
-
-		D.jump(playerX, playerY, dy, D.plat);
-		Dwindow.clear();
-		Dwindow.draw(D.backgroundsprite);
-		Dwindow.draw(D.doodlesprite);
-
-		D.doodlesprite.setPosition(float(playerX), float(playerY));
-		for (int i = 0; i < 10; i++) {
-			D.platformsprite.setPosition(float(D.plat[i].x), float(D.plat[i].y));
-			Dwindow.draw(D.platformsprite);
-		}
-
-		if (playerX > WindowSize.x)
-			playerX = 0;
-		if (playerX < 0)
-			playerX = (int)(WindowSize.x - D.doodletexture.getSize().x);
-
-		D.scoreText.setString("Score: " + to_string(int(D.score) / 10));
-		D.hscoreText.setString("Highest Score: " + to_string(int(D.hscore) / 10));
-		sf::FloatRect scoreTextBound = D.scoreText.getLocalBounds();
-		D.scoreText.setOrigin((scoreTextBound.width) + 5, 0.f);
-		D.scoreText.setPosition(WindowSize.x, 0);
-		Dwindow.draw(D.scoreText);
-		D.levelText.setString("Level: " + to_string(level));
-		D.levelText.setPosition(2, 0);
-		Dwindow.draw(D.levelText);
-		if (D.doodlesprite.getPosition().y > 500 && !isDead) {
-			isDead = true;
-			D.fallSound.play();
-		}
-		if (isDead) {
-			D.draw(Dwindow, D.deadText, D.scoreText, D.hscoreText, WindowSize, MAX_Text_Index);
-		}
-
-		Dwindow.display();
 	}
-	return EXIT_SUCCESS;
+	// Always start with a platform under the doodle; with only random ones it could fall straight to "Game Over".
+	plat[0] = { playerX + 10, 450 };
+}
+
+DoodleJumpGame::~DoodleJumpGame() {
+	UnloadTexture(doodleTexture);
+	UnloadTexture(backgroundTexture);
+	UnloadTexture(platformTexture);
+	UnloadSound(jumpSound);
+	UnloadSound(fallSound);
+}
+
+// One 1/60 s physics step (same numbers as the original per-frame update at 60 FPS).
+void DoodleJumpGame::Step() {
+	if (IsKeyDown(KEY_RIGHT)) playerX += speed;
+	if (IsKeyDown(KEY_LEFT)) playerX -= speed;
+
+	dy += 0.2f;
+	playerY = (int)(playerY + dy);
+	if (playerY < h) {
+		for (int i = 0; i < PLATFORM_COUNT; i++) {
+			playerY = h;
+			plat[i].y = (int)(plat[i].y - dy);
+			if (plat[i].y > 553) {
+				plat[i].y = 0;
+				plat[i].x = GetRandomValue(0, Width() - platformTexture.width - 1);
+			}
+		}
+	}
+
+	if (playerY == h && dy < -1.62f) {
+		score++;
+		if (score % 300 == 0) {
+			level++;
+			speed = (int)(speed * 1.5f);
+		}
+		if (score > highScore) {
+			highScore = score;
+			SaveHighScore(HIGH_SCORE_FILE, highScore);
+		}
+	}
+
+	for (int i = 0; i < PLATFORM_COUNT; i++) {
+		if ((playerX + 50 > plat[i].x) && (playerX + 20 < plat[i].x + 68)
+			&& (playerY + 70 > plat[i].y) && (playerY + 70 < plat[i].y + 14)
+			&& (dy > 0)) {
+			dy = -10.0f;
+			PlaySfx(jumpSound);
+		}
+	}
+
+	if (playerX > Width()) playerX = 0;
+	if (playerX < 0) playerX = Width() - doodleTexture.width;
+
+	if (playerY > 500 && !dead) {
+		dead = true;
+		PlaySfx(fallSound, 0.2f);
+	}
+}
+
+void DoodleJumpGame::Update(float dt) {
+	if (IsKeyPressed(KEY_ESCAPE)) {
+		finished = true;
+		return;
+	}
+	accumulator += dt;
+	if (accumulator > 0.25f) accumulator = 0.25f;   // don't fast-forward after a stall
+	while (accumulator >= STEP) {
+		Step();
+		accumulator -= STEP;
+	}
+}
+
+void DoodleJumpGame::Draw() {
+	DrawTexture(backgroundTexture, 0, 0, WHITE);
+	DrawTexture(doodleTexture, playerX, playerY, WHITE);
+	for (int i = 0; i < PLATFORM_COUNT; i++) {
+		DrawTexture(platformTexture, plat[i].x, plat[i].y, WHITE);
+	}
+
+	DrawHud(Width(), "Score: " + std::to_string(score / 10), level);
+	if (dead) {
+		DrawGameOver(Width(), Height(), "Score: " + std::to_string(score / 10),
+			"Highest Score: " + std::to_string(highScore / 10));
+	}
 }

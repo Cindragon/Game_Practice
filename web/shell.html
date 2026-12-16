@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini-Game Compilation</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #14161a; color: #e8e8e8;
+               font-family: system-ui, "Segoe UI", sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; gap: 12px; padding: 16px; box-sizing: border-box; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  #stage { position: relative; }
+  canvas { display: block; outline: none; background: #000; max-width: calc(100vw - 32px); }
+  #start { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+           background: rgba(0, 0, 0, .6); border: 0; color: #fff; font: inherit; font-size: 22px;
+           cursor: pointer; }
+  #start[hidden] { display: none; }
+  #status { font-size: 14px; color: #9aa0a6; min-height: 1.2em; }
+  .credits { font-size: 11px; color: #6b7076; text-align: center; margin-top: 10px; }
+  .credits a { color: #8ab4f8; }
+  .keys { font-size: 13px; color: #9aa0a6; text-align: center; line-height: 1.6; }
+  kbd { background: #2a2d33; border-radius: 4px; padding: 1px 6px; font-family: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mini-Game Compilation</h1>
+  <div id="stage">
+    <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+    <button id="start" hidden>Click to play</button>
+  </div>
+  <div id="status">Loading…</div>
+  <div class="keys">
+    <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move / choose &nbsp;·&nbsp;
+    <kbd>Enter</kbd> select &nbsp;·&nbsp; <kbd>Space</kbd> pause &nbsp;·&nbsp; <kbd>Esc</kbd> back
+  </div>
+  <div class="credits">
+    Menu background: <a href="http://www.freepik.com">Designed by stockgiu / Freepik</a> &nbsp;·&nbsp;
+    Block-game background: photo by <a href="https://unsplash.com/@zane404">Zane Lee</a> on <a href="https://unsplash.com/photos/IHj0xtWtLKE">Unsplash</a> &nbsp;·&nbsp;
+    Font: Open Sans (SIL OFL 1.1)
+  </div>
+</main>
+<script>
+  var canvas = document.getElementById('canvas');
+  var start = document.getElementById('start');
+  var statusEl = document.getElementById('status');
+
+  // Keep arrow keys and Space from scrolling the page while playing.
+  window.addEventListener('keydown', function (e) {
+    if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) >= 0) e.preventDefault();
+  }, { passive: false });
+
+  // Browsers only allow sound after a click, so the game waits for one.
+  start.addEventListener('click', function () {
+    start.hidden = true;
+    canvas.focus();
+  });
+
+  var Module = {
+    canvas: canvas,
+    setStatus: function (text) { statusEl.textContent = text || ''; },
+    onRuntimeInitialized: function () { statusEl.textContent = ''; start.hidden = false; },
+    print: function () {},
+    printErr: function (text) { console.warn(text); }
+  };
+  window.onerror = function () { statusEl.textContent = 'Something went wrong. Reload the page to try again.'; };
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

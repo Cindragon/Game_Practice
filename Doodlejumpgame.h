@@ -2,77 +2,31 @@
 #define DOODLEJUMPGAME_H
 
 #include "Gameset.h"
-using namespace std;
-int DoodleJump();
-class Doodlejumpgame : public Gamedata {
-	public:
-		sf::Texture doodletexture, platformtexture, backgroundtexture;
-		sf::Sprite doodlesprite, platformsprite, backgroundsprite;
-		sf::Font font;
-		sf::SoundBuffer jumpBuffer, fallBuffer;
-		sf::Sound jumpSound, fallSound;
-		int hscore = 0;
-		int Windowwidth = 400;
-		int Windowheight = 533;
 
-		Doodlejumpgame() {
-			score = 0;
-			ifstream inputFile("Doodlejumphscore.txt");
-			if (inputFile.is_open()) {
-				// Read numbers from the file
-				inputFile >> hscore;
-				inputFile.close();
-			}
-			doodletexture.loadFromFile("Doodlejumpgame/doodle.png");
-			backgroundtexture.loadFromFile("Doodlejumpgame/background.png");
-			platformtexture.loadFromFile("Doodlejumpgame/platform.png");
-			doodlesprite = sf::Sprite(doodletexture);
-			backgroundsprite = sf::Sprite(backgroundtexture);
-			platformsprite = sf::Sprite(platformtexture);
-			jumpBuffer.loadFromFile("Doodlejumpgame/jump.wav");
-			jumpSound.setBuffer(jumpBuffer);
-			fallBuffer.loadFromFile("Doodlejumpgame/falling.wav");
-			fallSound.setBuffer(fallBuffer);
-			fallSound.setVolume(20);
-		};
-		~Doodlejumpgame();
+class DoodleJumpGame : public Scene {
+public:
+	DoodleJumpGame();
+	~DoodleJumpGame() override;
+	void Update(float dt) override;
+	void Draw() override;
+	int Width() const override { return 400; }
+	int Height() const override { return 533; }
+	const char* Title() const override { return "Sky Hopper"; }
 
-		sf::Vector2i plat[10] = {};
-		void setplat(int w, int h) {
-			std::uniform_int_distribution<unsigned> px(0, 400 - w);
-			std::uniform_int_distribution<unsigned> py(90, 530);
-			std::default_random_engine e((unsigned)time(NULL));
-			for (int i = 0; i < 10; i++) {
-				plat[i].x = px(e);
-				plat[i].y = py(e);
-				for (int j = 0; j < i; j++) {
-					if (plat[i].y == plat[j].y) {
-						plat[i].y = py(e);
-					}
-				}
-			}
-		}
+private:
+	static const int PLATFORM_COUNT = 10;
+	struct Point { int x, y; };
+	Point plat[PLATFORM_COUNT] = {};
+	int playerX = 100, playerY = 100, h = 200, level = 1, speed = 3;
+	int score = 0, highScore = 0;
+	float dy = 0.0f;
+	float accumulator = 0.0f;   // the physics is tuned per 1/60 s step
+	bool dead = false;
 
-		void move(int& x, int& speed) {
-			if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right))
-				x += speed;
-			if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left))
-				x -= speed;
-		}
+	Texture2D doodleTexture, platformTexture, backgroundTexture;
+	Sound jumpSound, fallSound;
 
-		void jump(int& playerX, int& playerY, float &dy, sf::Vector2i plat[10]) {
-			for (int i = 0; i < 10; i++) {
-				if ((playerX + 50 > plat[i].x) && (playerX + 20 < plat[i].x + 68)
-					&& (playerY + 70 > plat[i].y) && (playerY + 70 < plat[i].y + 14)
-					&& (dy > 0)) {
-					dy = -10.f;
-					jumpSound.play();
-				}
-			}
-		}
-
-	private:
-
+	void Step();
 };
 
 #endif // !DOODLEJUMPGAME_H

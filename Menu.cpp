@@ -1,139 +1,181 @@
 #include "Menu.h"
 
-Menu::Menu( float Width, float Height) {
-	if (!font.loadFromFile("segoeui.ttf")) {
-		cout<<"Can't load font file";
-	}
+static const float BGM_LEVEL = 0.6f;   // level of bgm.wav at 100 % music volume
 
-	menu[0].setFont(font);
-	menu[0].setFillColor(sf::Color::Red);
-	menu[0].setString("Play");
+static std::string VolumeText(int volume) {
+	return volume == 0 ? std::string("Off") : std::to_string(volume * 10) + "%";
+}
 
-	menu[1].setFont(font);
-	menu[1].setFillColor(sf::Color::White);
-	menu[1].setString("Option");
-
-	menu[2].setFont(font);
-	menu[2].setFillColor(sf::Color::White);
-	menu[2].setString("Exit");
-
-	gamemenu[0].setFont(font);
-	gamemenu[0].setFillColor(sf::Color::Red);
-	gamemenu[0].setString("Snake");
-
-	gamemenu[1].setFont(font);
-	gamemenu[1].setFillColor(sf::Color::White);
-	gamemenu[1].setString("Doodle Jump");
-
-	gamemenu[2].setFont(font);
-	gamemenu[2].setFillColor(sf::Color::White);
-	gamemenu[2].setString("Tetris");
-
-	gamemenu[3].setFont(font);
-	gamemenu[3].setFillColor(sf::Color::White);
-	gamemenu[3].setString("Return");
-
-	for (int i = 0; i < MAX_MUMBER_OF_ITEMS; i++) {
-		menu[i].setCharacterSize(35);
-		menuBounds[i] = menu[i].getLocalBounds();
-		menu[i].setStyle(sf::Text::Bold);
-		menu[i].setOutlineColor(sf::Color::Blue);
-		menu[i].setOutlineThickness(1);
-	}
-
-	for (int i = 0; i < MAX_MUMBER_OF_ITEMS2; i++) {
-		gamemenu[i].setCharacterSize(35);
-		gamemenuBounds[i] = gamemenu[i].getLocalBounds();
-		gamemenu[i].setStyle(sf::Text::Bold);
-		gamemenu[i].setOutlineColor(sf::Color::Blue);
-		gamemenu[i].setOutlineThickness(1);
-	}
-
-	menu[0].setPosition(sf::Vector2f((Width - menuBounds[0].width) / 2.0f, Height / (MAX_MUMBER_OF_ITEMS + 1) * 1));
-	menu[1].setPosition(sf::Vector2f((Width - menuBounds[1].width) / 2.0f, Height / (MAX_MUMBER_OF_ITEMS + 1) * 2));
-	menu[2].setPosition(sf::Vector2f((Width - menuBounds[2].width) / 2.0f, Height / (MAX_MUMBER_OF_ITEMS + 1) * 3));
-	gamemenu[0].setPosition(sf::Vector2f((Width - gamemenuBounds[0].width) / 2.0f, Height / (MAX_MUMBER_OF_ITEMS2 + 1) * 1));
-	gamemenu[1].setPosition(sf::Vector2f((Width - gamemenuBounds[1].width) / 2.0f, Height / (MAX_MUMBER_OF_ITEMS2 + 1) * 2));
-	gamemenu[2].setPosition(sf::Vector2f((Width - gamemenuBounds[2].width) / 2.0f, Height / (MAX_MUMBER_OF_ITEMS2 + 1) * 3));
-	gamemenu[3].setPosition(sf::Vector2f((Width - gamemenuBounds[2].width) / 2.0f, Height / (MAX_MUMBER_OF_ITEMS2 + 1) * 4));
-
-	selectedItemIndex = 0;
-	selectedItemIndex2 = 0;
+Menu::Menu(int width, int height) : width(width), height(height) {
+	background = LoadTexture("background.png");
+	SetTextureFilter(background, TEXTURE_FILTER_BILINEAR);
+	selectSound = LoadSound("mainmenu/select.wav");
+	bgm = LoadMusicStream("mainmenu/bgm.wav");
+	bgm.looping = true;
+	ApplyMusicVolume();
+	PlayMusicStream(bgm);
 }
 
 Menu::~Menu() {
-
+	UnloadTexture(background);
+	UnloadSound(selectSound);
+	StopMusicStream(bgm);
+	UnloadMusicStream(bgm);
 }
 
-void Menu::draw(sf::RenderWindow& window) {
-	if (menunumbers == 0) {
-		for (int i = 0; i < MAX_MUMBER_OF_ITEMS; i++) {
-			window.draw(menu[i]);
-		}
-	}
-	else if (menunumbers == 1) {
-		for (int i = 0; i < MAX_MUMBER_OF_ITEMS2; i++) {
-			window.draw(gamemenu[i]);
-		}
-	}
-	/*for (int i = 0; i < MAX_MUMBER_OF_ITEMS; i++) {  if your maxmumberofitems are the same
-		window.draw(menunumbers==0 ? menu[i] : gamemenu[i]); 
-	}*/
+void Menu::PauseMusic() { PauseMusicStream(bgm); }
+void Menu::ResumeMusic() { ResumeMusicStream(bgm); }
+
+void Menu::ApplyMusicVolume() {
+	SetMusicVolume(bgm, MusicVolume(BGM_LEVEL));
 }
 
-void Menu::MoveUp() {
-	if (menunumbers == 0) {
-		if (selectedItemIndex >= 0) {
-			menu[selectedItemIndex].setFillColor(sf::Color::White);
-			selectedItemIndex--;
-			if (selectedItemIndex == -1) {
-				selectedItemIndex = 2;
-			}
-			menu[selectedItemIndex].setFillColor(sf::Color::Red);
-		}
-	}
-	if (menunumbers == 1) {
-		if (selectedItemIndex2 >= 0) {
-			gamemenu[selectedItemIndex2].setFillColor(sf::Color::White);
-			selectedItemIndex2--;
-			if (selectedItemIndex2 == -1) {
-				selectedItemIndex2 = 3;
-			}
-			gamemenu[selectedItemIndex2].setFillColor(sf::Color::Red);
-		}
+std::vector<std::string> Menu::Items() const {
+	switch (page) {
+	case Page::Main:
+#if defined(PLATFORM_WEB)
+		return { "Play", "Option" };   // a web page has nothing to exit to
+#else
+		return { "Play", "Option", "Exit" };
+#endif
+	case Page::Games:
+		return { "Snake", "Sky Hopper", "Block Drop", "Return" };
+	default:
+		return { "Music: " + VolumeText(g_settings.musicVolume),
+				 "Sound: " + VolumeText(g_settings.soundVolume),
+				 "Reset High Scores",
+				 "Return" };
 	}
 }
 
-void Menu::MoveDown() {
-	if (menunumbers == 0) {
-		if (selectedItemIndex + 1 <= MAX_MUMBER_OF_ITEMS) {
-			menu[selectedItemIndex].setFillColor(sf::Color::White);
-			selectedItemIndex++;
-			if (selectedItemIndex == 3) {
-				selectedItemIndex = 0;
-			}
-			menu[selectedItemIndex].setFillColor(sf::Color::Red);
-		}
-	}
-	if (menunumbers == 1) {
-		if (selectedItemIndex2 + 1 <= MAX_MUMBER_OF_ITEMS2) {
-			gamemenu[selectedItemIndex2].setFillColor(sf::Color::White);
-			selectedItemIndex2++;
-			if (selectedItemIndex2 == 4) {
-				selectedItemIndex2 = 0;
-			}
-			gamemenu[selectedItemIndex2].setFillColor(sf::Color::Red);
-		}
-	}
-
+int& Menu::SelectedIndex() {
+	if (page == Page::Main) return mainIndex;
+	if (page == Page::Games) return gamesIndex;
+	return optionIndex;
 }
 
-void Menu::setbackground(float Width, float Height) {
-	background.setSize(sf::Vector2f(Width, Height));
-	if (!(backgroundTexture.loadFromFile("background.png"))) {
-		cout << "Can't load background image" << endl;
+void Menu::ChangeVolume(int delta) {
+	int& volume = optionIndex == OptMusic ? g_settings.musicVolume : g_settings.soundVolume;
+	volume += delta;
+	if (volume < 0) volume = 0;
+	if (volume > 10) volume = 10;
+	if (optionIndex == OptMusic) ApplyMusicVolume();
+	else PlaySfx(selectSound);   // preview the new sound volume
+}
+
+MenuAction Menu::Select() {
+	PlaySfx(selectSound);
+	switch (page) {
+	case Page::Main:
+		if (mainIndex == 0) page = Page::Games;
+		if (mainIndex == 1) page = Page::Options;
+		if (mainIndex == 2) return MenuAction::Quit;
+		break;
+	case Page::Games:
+		if (gamesIndex == 0) return MenuAction::PlaySnake;
+		if (gamesIndex == 1) return MenuAction::PlayDoodleJump;
+		if (gamesIndex == 2) return MenuAction::PlayTetris;
+		page = Page::Main;
+		break;
+	case Page::Options:
+		if (optionIndex == OptMusic) {   // Enter switches music off / back on
+			if (g_settings.musicVolume > 0) { savedMusicVolume = g_settings.musicVolume; g_settings.musicVolume = 0; }
+			else g_settings.musicVolume = savedMusicVolume > 0 ? savedMusicVolume : 7;
+			ApplyMusicVolume();
+		}
+		if (optionIndex == OptSound) {   // Enter switches sound effects off / back on
+			if (g_settings.soundVolume > 0) { savedSoundVolume = g_settings.soundVolume; g_settings.soundVolume = 0; }
+			else { g_settings.soundVolume = savedSoundVolume > 0 ? savedSoundVolume : 8; PlaySfx(selectSound); }
+		}
+		if (optionIndex == OptReset) {
+			confirmYes = false;   // "No" is the safe default
+			page = Page::ConfirmReset;
+		}
+		if (optionIndex == OptBack) page = Page::Main;
+		break;
+	case Page::ConfirmReset:
+		break;
 	}
-	selectedBuffer.loadFromFile("mainmenu/select.wav");
-	selected.setBuffer(selectedBuffer);
-	background.setTexture(&backgroundTexture);
+	return MenuAction::None;
+}
+
+MenuAction Menu::Update(float dt) {
+	UpdateMusicStream(bgm);
+	if (messageTimer > 0.0f) messageTimer -= dt;
+
+	if (page == Page::ConfirmReset) {
+		if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT)) confirmYes = !confirmYes;
+		bool enter = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER);
+		if (IsKeyPressed(KEY_Y) || (enter && confirmYes)) {
+			PlaySfx(selectSound);
+			ResetHighScores();
+			message = "High scores reset";
+			messageTimer = 2.0f;
+			page = Page::Options;
+		}
+		else if (IsKeyPressed(KEY_N) || IsKeyPressed(KEY_ESCAPE) || enter) {
+			PlaySfx(selectSound);
+			page = Page::Options;
+		}
+		return MenuAction::None;
+	}
+
+	if (IsKeyPressed(KEY_ESCAPE)) {
+#if !defined(PLATFORM_WEB)
+		if (page == Page::Main) return MenuAction::Quit;
+#endif
+		page = Page::Main;
+		return MenuAction::None;
+	}
+
+	int count = (int)Items().size();
+	int& index = SelectedIndex();
+	if (IsKeyPressed(KEY_UP)) index = (index + count - 1) % count;
+	if (IsKeyPressed(KEY_DOWN)) index = (index + 1) % count;
+	if (page == Page::Options && (optionIndex == OptMusic || optionIndex == OptSound)) {
+		if (IsKeyPressed(KEY_LEFT) || IsKeyPressedRepeat(KEY_LEFT)) ChangeVolume(-1);
+		if (IsKeyPressed(KEY_RIGHT) || IsKeyPressedRepeat(KEY_RIGHT)) ChangeVolume(+1);
+	}
+	if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) {
+		return Select();
+	}
+	return MenuAction::None;
+}
+
+void Menu::DrawCentered(const std::string& text, float y, float size, Color fill) const {
+	Vector2 m = MeasureGameText(text, size);
+	DrawGameText(text, { (width - m.x) / 2.0f, y }, size, fill, BLUE, 1.0f);
+}
+
+void Menu::DrawItems(const std::vector<std::string>& items, int selected) const {
+	int count = (int)items.size();
+	for (int i = 0; i < count; i++) {
+		float y = (float)height / (count + 1) * (i + 1);
+		DrawCentered(items[i], y, 35.0f, i == selected ? RED : WHITE);
+	}
+}
+
+void Menu::Draw() {
+	Rectangle src = { 0, 0, (float)background.width, (float)background.height };
+	Rectangle dst = { 0, 0, (float)width, (float)height };
+	DrawTexturePro(background, src, dst, { 0, 0 }, 0.0f, WHITE);
+
+	if (page == Page::ConfirmReset) {
+		DrawCentered("Reset all high scores?", height / 3.0f, 35.0f, WHITE);
+		const float size = 35.0f;
+		Vector2 yes = MeasureGameText("Yes", size);
+		DrawGameText("Yes", { width / 2.0f - 60.0f - yes.x / 2.0f, height / 2.0f }, size, confirmYes ? RED : WHITE, BLUE, 1.0f);
+		Vector2 no = MeasureGameText("No", size);
+		DrawGameText("No", { width / 2.0f + 60.0f - no.x / 2.0f, height / 2.0f }, size, confirmYes ? WHITE : RED, BLUE, 1.0f);
+		DrawCentered("Left / Right: choose    Enter: confirm    Esc: cancel", height - 40.0f, 18.0f, WHITE);
+		return;
+	}
+
+	DrawItems(Items(), SelectedIndex());
+	if (page == Page::Options) {
+		DrawCentered("Left / Right: volume    Enter: on / off    Esc: back", height - 40.0f, 18.0f, WHITE);
+		if (messageTimer > 0.0f) {
+			DrawCentered(message, height - 80.0f, 22.0f, YELLOW);
+		}
+	}
 }
