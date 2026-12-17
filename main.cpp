@@ -42,6 +42,22 @@ static void BackToMenu() {
 	g_menu->ResumeMusic();
 }
 
+#if defined(PLATFORM_WEB)
+// Publish the current screen's state as window.gameState for the end-to-end tests.
+EM_JS(void, PublishState, (const char* json), { window.gameState = JSON.parse(UTF8ToString(json)); });
+
+static void ReportState() {
+	std::string state = g_game
+		? "{\"scene\":" + JsonString(g_game->Title()) + ",\"game\":" + g_game->DebugState() + "}"
+		: "{\"scene\":\"menu\",\"menu\":" + g_menu->DebugState() + "}";
+	static std::string last;
+	if (state != last) {
+		last = state;
+		PublishState(state.c_str());
+	}
+}
+#endif
+
 static void Frame() {
 	float dt = GetFrameTime();
 	if (g_game) {
@@ -63,6 +79,9 @@ static void Frame() {
 	if (g_game) g_game->Draw();
 	else g_menu->Draw();
 	EndDrawing();
+#if defined(PLATFORM_WEB)
+	ReportState();
+#endif
 }
 
 int main() {

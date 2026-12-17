@@ -16,6 +16,8 @@ public:
 	// Background music: paused while a game is running.
 	void PauseMusic();
 	void ResumeMusic();
+	// JSON for the end-to-end tests (see Scene::DebugState).
+	std::string DebugState() const;
 
 private:
 	enum class Page { Main, Games, Options, ConfirmReset };

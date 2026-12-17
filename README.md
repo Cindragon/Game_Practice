@@ -56,7 +56,17 @@ cmake --build build-web
 
 Serve `build-web/` with any static web server and open `index.html`.
 
-Pushing to `main` runs `.github/workflows/pages.yml`, which builds the web version and publishes it to GitHub Pages.
+### End-to-end tests
+
+The web build has Playwright tests in `tests/e2e/` (menu, Option screen, high scores and all three games). After building `build-web/`:
+
+```
+npm ci
+npm test            # against build-web/ (uses the installed Microsoft Edge locally)
+npm run test:live   # against the published site
+```
+
+Pushing to `main` runs `.github/workflows/pages.yml`, which builds the web version, runs these tests and publishes to GitHub Pages only if they pass. Pull requests get the build and tests without a deploy.
 
 ---
 

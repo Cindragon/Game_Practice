@@ -95,7 +95,8 @@ void TetrisGame::Update(float dt) {
 	}
 	else {
 		timer += dt;
-		if (timer >= delay) {
+		// Gravity waits a frame when a key was pressed this frame, so the key press is never lost.
+		if (timer >= delay && action == Action::Hold) {
 			action = Action::MoveDown;
 			timer = 0.0f;
 		}
@@ -215,4 +216,17 @@ void TetrisGame::Draw() {
 		DrawGameOver(groundPixels, Height(), "Score: " + std::to_string(score),
 			"Highest Score: " + std::to_string(highScore));
 	}
+}
+
+std::string TetrisGame::DebugState() const {
+	int filled = 0;
+	for (int x = 0; x < GROUND_W; x++)
+		for (int y = 0; y < FIELD_H; y++)
+			if (field[x][y] != None) filled++;
+	return "{\"paused\":" + std::string(paused ? "true" : "false") + ",\"dead\":" + (dead ? "true" : "false")
+		+ ",\"score\":" + std::to_string(score) + ",\"highScore\":" + std::to_string(highScore)
+		+ ",\"level\":" + std::to_string(level) + ",\"lines\":" + std::to_string(line)
+		+ ",\"piece\":" + std::to_string((int)currentType) + ",\"rotation\":" + std::to_string(currentIndex)
+		+ ",\"x\":" + std::to_string(pos.x) + ",\"y\":" + std::to_string(pos.y)
+		+ ",\"filledCells\":" + std::to_string(filled) + "}";
 }

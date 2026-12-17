@@ -13,6 +13,7 @@ public:
 	int Width() const override { return FIELD_W * BLOCK; }
 	int Height() const override { return FIELD_H * BLOCK; }
 	const char* Title() const override { return "Block Drop"; }
+	std::string DebugState() const override;
 
 private:
 	static const int BLOCK = 40;        // block texture size in pixels

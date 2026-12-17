@@ -53,3 +53,8 @@ Release/
 # CMake build output
 build/
 build-web/
+
+# Node / Playwright
+node_modules/
+test-results/
+playwright-report/

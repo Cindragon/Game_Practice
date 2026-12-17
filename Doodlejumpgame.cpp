@@ -106,3 +106,9 @@ void DoodleJumpGame::Draw() {
 			"Highest Score: " + std::to_string(highScore / 10));
 	}
 }
+
+std::string DoodleJumpGame::DebugState() const {
+	return "{\"dead\":" + std::string(dead ? "true" : "false") + ",\"score\":" + std::to_string(score)
+		+ ",\"highScore\":" + std::to_string(highScore) + ",\"level\":" + std::to_string(level)
+		+ ",\"x\":" + std::to_string(playerX) + ",\"y\":" + std::to_string(playerY) + "}";
+}

@@ -113,3 +113,12 @@ void ResetHighScores() {
 #endif
 	}
 }
+
+std::string JsonString(const std::string& text) {
+	std::string out = "\"";
+	for (char c : text) {
+		if (c == '"' || c == '\\') out += '\\';
+		out += c;
+	}
+	return out + "\"";
+}

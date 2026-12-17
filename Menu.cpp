@@ -179,3 +179,15 @@ void Menu::Draw() {
 		}
 	}
 }
+
+std::string Menu::DebugState() const {
+	static const char* PAGE_NAMES[] = { "main", "games", "options", "confirmReset" };
+	std::string items;
+	for (const std::string& item : Items()) items += (items.empty() ? "" : ",") + JsonString(item);
+	int selected = page == Page::Main ? mainIndex : page == Page::Games ? gamesIndex : optionIndex;
+	return "{\"page\":\"" + std::string(PAGE_NAMES[(int)page]) + "\",\"selected\":" + std::to_string(selected)
+		+ ",\"items\":[" + items + "],\"confirmYes\":" + (confirmYes ? "true" : "false")
+		+ ",\"musicVolume\":" + std::to_string(g_settings.musicVolume)
+		+ ",\"soundVolume\":" + std::to_string(g_settings.soundVolume)
+		+ ",\"message\":" + JsonString(messageTimer > 0.0f ? message : "") + "}";
+}

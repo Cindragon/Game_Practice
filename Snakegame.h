@@ -12,6 +12,7 @@ public:
 	int Width() const override { return CELL * FIELD_W; }
 	int Height() const override { return CELL * FIELD_H; }
 	const char* Title() const override { return "Snake Game"; }
+	std::string DebugState() const override;
 
 private:
 	static const int CELL = 16;

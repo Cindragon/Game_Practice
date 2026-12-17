@@ -124,3 +124,10 @@ void SnakeGame::Draw() {
 			"Highest Score: " + std::to_string(highScore));
 	}
 }
+
+std::string SnakeGame::DebugState() const {
+	return "{\"paused\":" + std::string(paused ? "true" : "false") + ",\"dead\":" + (dead ? "true" : "false")
+		+ ",\"score\":" + std::to_string(score) + ",\"highScore\":" + std::to_string(highScore)
+		+ ",\"level\":" + std::to_string(level) + ",\"length\":" + std::to_string(length)
+		+ ",\"dir\":" + std::to_string(dir) + ",\"head\":[" + std::to_string(body[0].x) + "," + std::to_string(body[0].y) + "]}";
+}

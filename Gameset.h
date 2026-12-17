@@ -13,6 +13,9 @@ public:
 	virtual int Width() const = 0;
 	virtual int Height() const = 0;
 	virtual const char* Title() const = 0;
+	// JSON object describing the game's state. The web build publishes it as window.gameState
+	// for the end-to-end tests (tests/e2e); nothing reads it on desktop.
+	virtual std::string DebugState() const { return "{}"; }
 	bool finished = false;
 };
 
@@ -45,5 +48,9 @@ void DrawPaused(int width, int height);
 int LoadHighScore(const char* file);
 void SaveHighScore(const char* file, int score);
 void ResetHighScores();
+
+// ---- Test support ----
+// Quote and escape a string for JSON.
+std::string JsonString(const std::string& text);
 
 #endif // !GAMESET_H
