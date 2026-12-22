@@ -2,6 +2,7 @@
 
 static const char* HIGH_SCORE_FILE = "Doodlejumphscore.txt";
 static const float STEP = 1.0f / 60.0f;
+static const int MAX_SPEED = 9;   // sideways pixels per step; without a cap level 10 jumps half the screen per step
 
 DoodleJumpGame::DoodleJumpGame() {
 	doodleTexture = LoadTexture("Doodlejumpgame/doodle.png");
@@ -9,7 +10,7 @@ DoodleJumpGame::DoodleJumpGame() {
 	platformTexture = LoadTexture("Doodlejumpgame/platform.png");
 	jumpSound = LoadSound("Doodlejumpgame/jump.wav");
 	fallSound = LoadSound("Doodlejumpgame/fall.wav");
-	highScore = LoadHighScore(HIGH_SCORE_FILE);
+	highScore = savedHighScore = LoadHighScore(HIGH_SCORE_FILE);
 
 	for (int i = 0; i < PLATFORM_COUNT; i++) {
 		plat[i].x = GetRandomValue(0, Width() - platformTexture.width);
@@ -25,11 +26,18 @@ DoodleJumpGame::DoodleJumpGame() {
 }
 
 DoodleJumpGame::~DoodleJumpGame() {
+	SaveRecord();   // left with Esc in the middle of a round
 	UnloadTexture(doodleTexture);
 	UnloadTexture(backgroundTexture);
 	UnloadTexture(platformTexture);
 	UnloadSound(jumpSound);
 	UnloadSound(fallSound);
+}
+
+void DoodleJumpGame::SaveRecord() {
+	if (highScore <= savedHighScore) return;
+	SaveHighScore(HIGH_SCORE_FILE, highScore);
+	savedHighScore = highScore;
 }
 
 // One 1/60 s physics step (same numbers as the original per-frame update at 60 FPS).
@@ -55,10 +63,11 @@ void DoodleJumpGame::Step() {
 		if (score % 300 == 0) {
 			level++;
 			speed = (int)(speed * 1.5f);
+			if (speed > MAX_SPEED) speed = MAX_SPEED;
 		}
 		if (score > highScore) {
 			highScore = score;
-			SaveHighScore(HIGH_SCORE_FILE, highScore);
+			if (score % 10 == 0) SaveRecord();   // once per point shown, not on every step
 		}
 	}
 
@@ -76,6 +85,7 @@ void DoodleJumpGame::Step() {
 
 	if (playerY > 500 && !dead) {
 		dead = true;
+		SaveRecord();
 		PlaySfx(fallSound, 0.2f);
 	}
 }
@@ -85,9 +95,10 @@ void DoodleJumpGame::Update(float dt) {
 		finished = true;
 		return;
 	}
+	if (dead) return;   // the round is over; stop the physics
 	accumulator += dt;
 	if (accumulator > 0.25f) accumulator = 0.25f;   // don't fast-forward after a stall
-	while (accumulator >= STEP) {
+	while (accumulator >= STEP && !dead) {
 		Step();
 		accumulator -= STEP;
 	}

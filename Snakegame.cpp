@@ -13,6 +13,7 @@ SnakeGame::SnakeGame() {
 	for (int i = 0; i < length; i++) {
 		body[i] = { 2, 5 - i };
 	}
+	for (Cell& f : food) f = { -1, -1 };   // not placed yet
 	for (int i = 0; i < FOOD_COUNT; i++) {
 		PlaceFood(i);
 	}
@@ -34,9 +35,20 @@ bool SnakeGame::OnBody(int x, int y) const {
 }
 
 void SnakeGame::PlaceFood(int i) {
-	do {
-		food[i] = { GetRandomValue(0, FIELD_W - 1), GetRandomValue(0, FIELD_H - 1) };
-	} while (OnBody(food[i].x, food[i].y));
+	// Pick among the free cells: not on the snake and not on another food.
+	food[i] = { -1, -1 };   // stays off the field when no cell is free
+	Cell freeCells[FIELD_W * FIELD_H];
+	int count = 0;
+	for (int x = 0; x < FIELD_W; x++) {
+		for (int y = 0; y < FIELD_H; y++) {
+			bool taken = OnBody(x, y);
+			for (const Cell& f : food) {
+				if (f.x == x && f.y == y) taken = true;
+			}
+			if (!taken) freeCells[count++] = { x, y };
+		}
+	}
+	if (count > 0) food[i] = freeCells[GetRandomValue(0, count - 1)];
 }
 
 void SnakeGame::Move() {

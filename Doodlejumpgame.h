@@ -19,7 +19,7 @@ private:
 	struct Point { int x, y; };
 	Point plat[PLATFORM_COUNT] = {};
 	int playerX = 100, playerY = 100, h = 200, level = 1, speed = 3;
-	int score = 0, highScore = 0;
+	int score = 0, highScore = 0, savedHighScore = 0;
 	float dy = 0.0f;
 	float accumulator = 0.0f;   // the physics is tuned per 1/60 s step
 	bool dead = false;
@@ -28,6 +28,7 @@ private:
 	Sound jumpSound, fallSound;
 
 	void Step();
+	void SaveRecord();
 };
 
 #endif // !DOODLEJUMPGAME_H

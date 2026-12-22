@@ -10,7 +10,7 @@ EM_JS(int, WebLoadInt, (const char* key), {
 	catch (e) { return 0; }
 });
 EM_JS(void, WebSaveInt, (const char* key, int value), {
-	try { localStorage.setItem("gameset:" + UTF8ToString(key), String(value)); } catch (e) {}
+	try { localStorage.setItem("gameset:" + UTF8ToString(key), String(value)); } catch (e) { console.warn("Could not save the high score: " + e); }
 });
 EM_JS(void, WebRemove, (const char* key), {
 	try { localStorage.removeItem("gameset:" + UTF8ToString(key)); } catch (e) {}
@@ -101,6 +101,8 @@ void SaveHighScore(const char* file, int score) {
 #else
 	std::ofstream out(file);
 	out << score;
+	out.flush();
+	if (!out) TraceLog(LOG_WARNING, "Could not save the high score to %s", file);
 #endif
 }
 

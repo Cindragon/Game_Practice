@@ -171,6 +171,12 @@ void TetrisGame::Update(float dt) {
 	nextType = RandomType();
 	currentIndex = 0;
 
+	// No room for the new piece: game over. (Cells above the top edge do not count.)
+	for (const Cell& d : CurrentShape()) {
+		Cell np = { pos.x + d.x, pos.y + d.y };
+		if (np.y >= 0 && field[np.x][np.y] != None) dead = true;
+	}
+
 	if (dead) StopMusicStream(music);
 }
 
@@ -187,7 +193,8 @@ void TetrisGame::Draw() {
 
 	// Tile the dark playfield background (drawn by hand: repeat-wrap needs power-of-two textures on the web).
 	const int groundPixels = GROUND_W * BLOCK;
-	for (int x = 0; x < groundPixels; x += backgroundTexture.width) {
+	const bool hasBackground = backgroundTexture.width > 0 && backgroundTexture.height > 0;   // size 0 (file missing) would loop forever
+	for (int x = 0; hasBackground && x < groundPixels; x += backgroundTexture.width) {
 		for (int y = 0; y < Height(); y += backgroundTexture.height) {
 			int w = backgroundTexture.width < groundPixels - x ? backgroundTexture.width : groundPixels - x;
 			DrawTextureRec(backgroundTexture, { 0, 0, (float)w, (float)backgroundTexture.height }, { (float)x, (float)y }, WHITE);

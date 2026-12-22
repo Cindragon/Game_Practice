@@ -59,14 +59,27 @@
     canvas.focus();
   });
 
+  // Any failed download (index.js, .wasm, .data) or crash ends up here.
+  var failed = false;
+  function fail() {
+    failed = true;
+    clearTimeout(slowTimer);
+    statusEl.textContent = 'Something went wrong. Reload the page to try again.';
+  }
+  window.addEventListener('error', fail, true);   // capture: also sees a <script> that fails to load
+  window.addEventListener('unhandledrejection', fail);
+  var slowTimer = setTimeout(function () {
+    if (!failed) statusEl.textContent = 'Still loading… If nothing happens, reload the page.';
+  }, 30000);
+
   var Module = {
     canvas: canvas,
-    setStatus: function (text) { statusEl.textContent = text || ''; },
-    onRuntimeInitialized: function () { statusEl.textContent = ''; start.hidden = false; },
+    setStatus: function (text) { if (!failed) statusEl.textContent = text || ''; },
+    onAbort: fail,
+    onRuntimeInitialized: function () { clearTimeout(slowTimer); statusEl.textContent = ''; start.hidden = false; },
     print: function () {},
     printErr: function (text) { console.warn(text); }
   };
-  window.onerror = function () { statusEl.textContent = 'Something went wrong. Reload the page to try again.'; };
 </script>
 {{{ SCRIPT }}}
 </body>
