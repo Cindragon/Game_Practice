@@ -58,3 +58,6 @@ build-web/
 node_modules/
 test-results/
 playwright-report/
+
+# AI handoff notes (local only)
+HANDOFF.md
